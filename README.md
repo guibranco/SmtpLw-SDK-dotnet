@@ -56,7 +56,7 @@ Download the latest zip file from the [Release](https://github.com/GuiBranco/Smt
 
 ## Features
 
-Implements all features of Locaweb SMTP API available at [SMTP Localweb API docs](http://developer.locaweb.com.br/documentacoes/smtp/api-como-utilizar/)
+The SDK supports these [Locaweb SMTP API](https://developer.locaweb.com.br/docs/smtp) operations.
 
 *   Send message
 *   Get message status
@@ -84,3 +84,19 @@ Console.WriteLine("Message Id: {0}", messageId);
 ```
 
 ***
+
+## Testing
+
+Install the .NET 8 SDK and run these commands from the repository root. The first run restores the test packages. No Locaweb account or token is needed, and no email is sent.
+
+```sh
+dotnet test SmtpLw.sln
+dotnet test SmtpLw.sln --filter "FullyQualifiedName~SmtpLwClientIntegrationTests"
+dotnet test SmtpLw.sln /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura
+```
+
+*   `SmtpLwClientTests` uses NSubstitute to control the HTTP handler. Invalid messages must fail before a request is sent. These tests also check the size limits, transport errors and cancellation of pending sends and status lookups.
+*   `SmtpLwClientIntegrationTests` starts WireMock.Net on a free loopback port for each test. It verifies the JSON sent to `POST /v1/messages`, the returned message ID and the delivery details from `GET /v1/messages/{id}`. It also checks API errors and an HTTP timeout caused by a delayed response.
+*   Coverlet writes the report to `Tests/SmtpLw.Tests/coverage.cobertura.xml`.
+
+To add a WireMock case, match the method, path and relevant headers with `Given`, then supply the status and body with `RespondWith`. Use the injected client so requests stay local. Follow the [SMTP API](https://developer.locaweb.com.br/docs/smtp) for request fields and status codes. Where the documentation omits response schemas, the fixtures use the JSON fields the SDK reads.
